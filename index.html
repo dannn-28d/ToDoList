@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskMaster - Sistem Produktivitas Terpadu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        
+        :root {
+            --primary: #6366f1;
+            --sidebar-bg: #11101d;
+            --accent: #a855f7;
+            --main-bg: #0a0a0c;
+            --card-bg: rgba(30, 41, 59, 0.7);
+        }
+
+        body.theme-classic {
+            --primary: #8b4513;
+            --sidebar-bg: #2b1d12;
+            --accent: #d2691e;
+            --main-bg: #1a120b;
+            --card-bg: rgba(62, 49, 41, 0.8);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--main-bg);
+            color: #f8fafc;
+            transition: all 0.4s ease;
+        }
+
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            padding: 0.9rem 1.25rem;
+            margin: 0.4rem 1.25rem;
+            border-radius: 1rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #94a3b8;
+            transition: all 0.3s;
+            cursor: pointer;
+            width: calc(100% - 2.5rem);
+        }
+
+        .sidebar-item.active {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 1.5rem;
+        }
+
+        .btn-gradient {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body class="min-h-screen overflow-hidden">
+
+    <!-- SEKSI LOGIN -->
+    <div id="login-section" class="flex items-center justify-center min-h-screen p-4 bg-[#0a0a0c] z-[500] relative">
+        <div class="w-full max-w-md p-10 glass-card text-center">
+            <div class="inline-flex items-center justify-center w-20 h-20 mb-6 btn-gradient text-white rounded-3xl shadow-xl">
+                <i class="fas fa-shield-halved text-3xl"></i>
+            </div>
+            <h1 class="text-4xl font-extrabold text-white mb-2 tracking-tighter">TaskMaster</h1>
+            <p class="text-slate-500 mb-8 text-sm uppercase tracking-widest font-bold">Gerbang Keamanan</p>
+            <form id="login-form" class="space-y-4 text-left">
+                <input type="text" id="login-user" required class="w-full px-5 py-4 rounded-2xl bg-slate-900/50 border border-slate-800 text-white outline-none focus:border-indigo-500" placeholder="Username">
+                <input type="password" id="login-pass" required class="w-full px-5 py-4 rounded-2xl bg-slate-900/50 border border-slate-800 text-white outline-none focus:border-indigo-500" placeholder="Password (Angka)">
+                <button type="submit" class="w-full btn-gradient text-white font-bold py-4 rounded-2xl shadow-lg transform active:scale-95 transition">Masuk Sistem</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- APLIKASI UTAMA -->
+    <div id="app-section" class="hidden flex h-screen w-full">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-72 bg-[var(--sidebar-bg)] text-white flex flex-col h-full border-r border-white/5 shrink-0 transition-all">
+            <div class="p-8 flex items-center space-x-3">
+                <div class="w-10 h-10 btn-gradient rounded-xl flex items-center justify-center shadow-lg"><i class="fas fa-bolt text-lg"></i></div>
+                <span class="font-extrabold text-2xl tracking-tighter">TaskMaster</span>
+            </div>
+
+            <nav class="flex-1 space-y-1 overflow-y-auto custom-scroll">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="sidebar-item active"><i class="fas fa-home mr-3"></i>Dashboard</button>
+                <button onclick="switchTab('tasks')" id="nav-tasks" class="sidebar-item"><i class="fas fa-list-check mr-3"></i>Tugas Aktif</button>
+                <button onclick="switchTab('history')" id="nav-history" class="sidebar-item"><i class="fas fa-clock-rotate-left mr-3"></i>Riwayat Aktivitas</button>
+                <button onclick="switchTab('user')" id="nav-user" class="sidebar-item"><i class="fas fa-user-gear mr-3"></i>Manajemen User</button>
+            </nav>
+
+            <div class="p-8 border-t border-white/5 space-y-3">
+                <button onclick="toggleTheme()" class="w-full py-2 rounded-lg bg-white/5 text-[10px] font-black uppercase tracking-widest hover:text-[var(--primary)] transition"><i class="fas fa-palette mr-2"></i> Ganti Tema</button>
+                <button onclick="logout()" class="w-full py-2 rounded-lg bg-rose-500/10 text-rose-500 text-[10px] font-black uppercase tracking-widest">Keluar</button>
+            </div>
+        </aside>
+
+        <!-- AREA KONTEN -->
+        <main class="flex-1 flex flex-col h-full overflow-hidden">
+            <header class="h-24 flex items-center justify-between px-12 border-b border-white/5 shrink-0">
+                <div>
+                    <h2 id="page-title" class="text-2xl font-black">Dashboard</h2>
+                    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest" id="header-user">Halo, Admin</p>
+                </div>
+
+                <!-- PROGRESS HEADER -->
+                <div class="w-64 text-right">
+                    <div class="flex justify-between items-end mb-1">
+                        <span class="text-[9px] font-black text-slate-500 uppercase tracking-widest">Progress Kerja</span>
+                        <span id="percent-text" class="text-xs font-black text-indigo-400">0%</span>
+                    </div>
+                    <div class="progress-bar-container"><div id="progress-bar" class="progress-bar-fill" style="width: 0%"></div></div>
+                </div>
+            </header>
+
+            <div class="flex-1 overflow-y-auto p-12 custom-scroll">
+                
+                <!-- DASHBOARD TAB -->
+                <div id="tab-dashboard" class="tab-content active space-y-10">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div class="glass-card p-8">
+                            <p class="text-slate-500 text-[10px] font-black uppercase mb-2">Total Tugas</p>
+                            <h3 class="text-5xl font-black" id="stat-total">0</h3>
+                        </div>
+                        <div class="glass-card p-8">
+                            <p class="text-slate-500 text-[10px] font-black uppercase mb-2">Tugas Berjalan</p>
+                            <h3 class="text-5xl font-black text-rose-500" id="stat-pending">0</h3>
+                        </div>
+                        <div class="glass-card p-8">
+                            <p class="text-slate-500 text-[10px] font-black uppercase mb-2">Berhasil</p>
+                            <h3 class="text-5xl font-black text-emerald-500" id="stat-done">0</h3>
+                        </div>
+                    </div>
+                    <div class="glass-card p-10">
+                        <h4 class="text-lg font-bold mb-4">Informasi User</h4>
+                        <div class="flex items-center space-x-6">
+                            <div class="w-16 h-16 btn-gradient rounded-2xl flex items-center justify-center text-2xl font-black" id="user-avatar">A</div>
+                            <div>
+                                <p class="text-2xl font-black" id="profile-name">Administrator</p>
+                                <p class="text-xs text-slate-500 font-bold" id="profile-status">Status: Aktif Sesi</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TUGAS TAB -->
+                <div id="tab-tasks" class="tab-content space-y-6">
+                    <div class="flex flex-col md:flex-row gap-4 justify-between">
+                        <div class="flex gap-4">
+                            <button onclick="openAddTask()" class="btn-gradient px-8 py-3 rounded-xl font-bold text-sm shadow-xl">+ Tugas Baru</button>
+                            <input type="text" id="search-task" oninput="renderTasks()" placeholder="Cari..." class="bg-white/5 border border-white/5 px-6 py-3 rounded-xl outline-none focus:border-indigo-500 text-sm">
+                        </div>
+                    </div>
+                    <div id="task-list" class="grid grid-cols-1 gap-4"></div>
+                </div>
+
+                <!-- RIWAYAT TAB -->
+                <div id="tab-history" class="tab-content space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xl font-black">Log Aktivitas Terbaru</h3>
+                        <button onclick="clearHistory()" class="text-[10px] font-bold text-rose-500 uppercase">Hapus Semua Log</button>
+                    </div>
+                    <div id="history-list" class="space-y-3"></div>
+                </div>
+
+                <!-- MANAJEMEN USER TAB -->
+                <div id="tab-user" class="tab-content max-w-xl mx-auto space-y-8">
+                    <div class="glass-card p-10">
+                        <h3 class="text-xl font-black mb-6">Ubah Identitas</h3>
+                        <form id="update-user-form" class="space-y-4">
+                            <input type="text" id="new-username" class="w-full px-6 py-4 rounded-xl bg-white/5 border border-white/5 outline-none" placeholder="Username Baru">
+                            <button type="submit" class="w-full btn-gradient py-4 rounded-xl font-bold">Perbarui Profil</button>
+                        </form>
+                    </div>
+                    <div class="p-6 border border-white/5 rounded-2xl text-center">
+                        <p class="text-[10px] font-bold text-slate-500 mb-2 uppercase">Informasi Sistem</p>
+                        <p class="text-xs">Database: Local Browser Storage (tm_v3_secure)</p>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL TAMBAH TUGAS -->
+    <div id="task-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1000] hidden items-center justify-center p-6">
+        <div class="glass-card w-full max-w-md p-10">
+            <h3 class="text-2xl font-black mb-8">Tugas Baru</h3>
+            <form id="new-task-form" class="space-y-4">
+                <input type="text" id="task-title" required class="w-full px-6 py-4 rounded-xl bg-white/5 border border-white/5 outline-none" placeholder="Nama Tugas">
+                <select id="task-priority" class="w-full px-6 py-4 rounded-xl bg-white/5 border border-white/5 outline-none font-bold text-xs">
+                    <option value="Kritis">Kritis 🔥</option>
+                    <option value="Normal" selected>Normal</option>
+                    <option value="Rendah">Rendah</option>
+                </select>
+                <button type="submit" class="w-full btn-gradient py-4 rounded-xl font-bold text-lg">Simpan</button>
+                <button type="button" onclick="closeAddTask()" class="w-full py-4 text-xs font-bold text-slate-500">Batal</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // State Global
+        let tasks = JSON.parse(localStorage.getItem('tm_v3_tasks')) || [];
+        let history = JSON.parse(localStorage.getItem('tm_v3_history')) || [];
+        let currentUser = localStorage.getItem('tm_v3_session') || null;
+        let theme = localStorage.getItem('tm_v3_theme') || 'midnight';
+
+        window.onload = () => {
+            if(theme === 'classic') document.body.classList.add('theme-classic');
+            if(currentUser) initApp(currentUser);
+            renderTasks();
+            renderHistory();
+        };
+
+        // LOGIN SYSTEM
+        document.getElementById('login-form').onsubmit = (e) => {
+            e.preventDefault();
+            const u = document.getElementById('login-user').value;
+            const p = document.getElementById('login-pass').value;
+            if(!/^\d+$/.test(p)) return alert("Password harus berupa angka!");
+            
+            localStorage.setItem('tm_v3_session', u);
+            initApp(u);
+            addLog(`User "${u}" berhasil login ke sistem.`);
+        };
+
+        function initApp(user) {
+            document.getElementById('login-section').classList.add('hidden');
+            document.getElementById('app-section').classList.remove('hidden');
+            document.getElementById('header-user').innerText = `Halo, ${user}`;
+            document.getElementById('profile-name').innerText = user;
+            document.getElementById('user-avatar').innerText = user.charAt(0).toUpperCase();
+            renderTasks();
+        }
+
+        function logout() {
+            localStorage.removeItem('tm_v3_session');
+            location.reload();
+        }
+
+        // NAVIGATION
+        function switchTab(id) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById('tab-' + id).classList.add('active');
+            document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+            document.getElementById('nav-' + id).classList.add('active');
+            
+            const titles = { dashboard: 'Dashboard', tasks: 'Tugas Aktif', history: 'Riwayat Aktivitas', user: 'Manajemen User' };
+            document.getElementById('page-title').innerText = titles[id];
+            renderTasks();
+            renderHistory();
+        }
+
+        // TASK ENGINE
+        function openAddTask() { document.getElementById('task-modal').classList.replace('hidden', 'flex'); }
+        function closeAddTask() { document.getElementById('task-modal').classList.replace('flex', 'hidden'); }
+
+        document.getElementById('new-task-form').onsubmit = (e) => {
+            e.preventDefault();
+            const title = document.getElementById('task-title').value;
+            const prio = document.getElementById('task-priority').value;
+            const newTask = { id: Date.now(), title, priority: prio, done: false, date: new Date().toLocaleString('id-ID') };
+            
+            tasks.unshift(newTask);
+            saveTasks();
+            addLog(`Tugas baru dibuat: "${title}" (${prio})`);
+            e.target.reset();
+            closeAddTask();
+            switchTab('tasks');
+        };
+
+        function toggleTask(id) {
+            tasks = tasks.map(t => {
+                if(t.id === id) {
+                    const newState = !t.done;
+                    addLog(newState ? `Tugas selesai: "${t.title}"` : `Tugas dibuka kembali: "${t.title}"`);
+                    return {...t, done: newState};
+                }
+                return t;
+            });
+            saveTasks();
+        }
+
+        function deleteTask(id) {
+            const task = tasks.find(t => t.id === id);
+            tasks = tasks.filter(t => t.id !== id);
+            addLog(`Tugas dihapus permanen: "${task.title}"`);
+            saveTasks();
+        }
+
+        function saveTasks() {
+            localStorage.setItem('tm_v3_tasks', JSON.stringify(tasks));
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const list = document.getElementById('task-list');
+            const search = document.getElementById('search-task')?.value.toLowerCase() || "";
+            const filtered = tasks.filter(t => t.title.toLowerCase().includes(search));
+
+            // Stats & Progress
+            const total = tasks.length;
+            const done = tasks.filter(t => t.done).length;
+            const percent = total === 0 ? 0 : Math.round((done/total)*100);
+
+            document.getElementById('stat-total').innerText = total;
+            document.getElementById('stat-done').innerText = done;
+            document.getElementById('stat-pending').innerText = total - done;
+            document.getElementById('progress-bar').style.width = percent + '%';
+            document.getElementById('percent-text').innerText = percent + '%';
+
+            list.innerHTML = filtered.length ? '' : '<div class="py-20 text-center opacity-20 font-bold uppercase tracking-widest text-xs">Data Kosong</div>';
+
+            filtered.forEach(t => {
+                const card = document.createElement('div');
+                card.className = `glass-card p-6 flex items-center justify-between group transition-all ${t.done ? 'opacity-40' : ''}`;
+                card.innerHTML = `
+                    <div class="flex items-center space-x-5">
+                        <button onclick="toggleTask(${t.id})" class="w-10 h-10 rounded-xl border-2 border-white/10 flex items-center justify-center ${t.done ? 'bg-emerald-500 border-none' : 'hover:border-indigo-500'}">
+                            ${t.done ? '<i class="fas fa-check text-xs"></i>' : ''}
+                        </button>
+                        <div>
+                            <h4 class="font-bold text-sm ${t.done ? 'line-through' : ''}">${t.title}</h4>
+                            <p class="text-[9px] font-black text-slate-500 uppercase tracking-widest mt-1">${t.priority} • ${t.date}</p>
+                        </div>
+                    </div>
+                    <button onclick="deleteTask(${t.id})" class="text-slate-600 hover:text-rose-500 p-2 opacity-0 group-hover:opacity-100 transition"><i class="fas fa-trash-can"></i></button>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        // HISTORY ENGINE
+        function addLog(action) {
+            history.unshift({ id: Date.now(), action, time: new Date().toLocaleTimeString('id-ID') });
+            if(history.length > 50) history.pop(); // Batasi 50 riwayat
+            localStorage.setItem('tm_v3_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            if(!list) return;
+            list.innerHTML = history.length ? '' : '<p class="text-xs text-slate-600 italic">Belum ada aktivitas tercatat.</p>';
+            history.forEach(h => {
+                const item = document.createElement('div');
+                item.className = "flex items-center justify-between p-4 bg-white/5 rounded-xl border-l-2 border-indigo-500/30";
+                item.innerHTML = `
+                    <span class="text-xs font-medium text-slate-300">${h.action}</span>
+                    <span class="text-[9px] font-bold text-slate-600">${h.time}</span>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function clearHistory() {
+            if(confirm("Hapus semua log aktivitas?")) {
+                history = [];
+                localStorage.setItem('tm_v3_history', JSON.stringify(history));
+                renderHistory();
+            }
+        }
+
+        // USER MANAGEMENT
+        document.getElementById('update-user-form').onsubmit = (e) => {
+            e.preventDefault();
+            const next = document.getElementById('new-username').value;
+            if(next) {
+                const old = localStorage.getItem('tm_v3_session');
+                localStorage.setItem('tm_v3_session', next);
+                initApp(next);
+                addLog(`Username diubah dari "${old}" menjadi "${next}".`);
+                e.target.reset();
+                alert("Profil diperbarui!");
+            }
+        };
+
+        // THEME TOGGLE
+        function toggleTheme() {
+            document.body.classList.toggle('theme-classic');
+            const current = document.body.classList.contains('theme-classic') ? 'classic' : 'midnight';
+            localStorage.setItem('tm_v3_theme', current);
+            addLog(`Tema sistem diubah ke "${current}".`);
+        }
+    </script>
+</body>
+</html>
